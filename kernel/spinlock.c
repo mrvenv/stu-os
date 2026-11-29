@@ -129,31 +129,52 @@ release(struct spinlock *lk)
 static void
 read_acquire_inner(struct rwspinlock *rwlk)
 {
-  // Put your implementation here.
+  while (1) {
+    __atomic_fetch_add(&rwlk->reading, 1, __ATOMIC_SEQ_CST);
+
+    if (__atomic_load_n(&rwlk->waiting, __ATOMIC_SEQ_CST) == 0)
+      return;
+
+    __atomic_fetch_sub(&rwlk->reading, 1, __ATOMIC_SEQ_CST);
+
+    while (__atomic_load_n(&rwlk->waiting, __ATOMIC_SEQ_CST) != 0)
+      ;
+  }
 }
 
 static void
 read_release_inner(struct rwspinlock *rwlk)
 {
-  // Put your implementation here.
+  __atomic_fetch_sub(&rwlk->reading, 1, __ATOMIC_SEQ_CST);
 }
 
 static void
 write_acquire_inner(struct rwspinlock *rwlk)
 {
-  // Put your implementation here.
+  __atomic_fetch_add(&rwlk->waiting, 1, __ATOMIC_SEQ_CST);
+
+  while (__atomic_exchange_n(&rwlk->locked, 1, __ATOMIC_SEQ_CST) != 0)
+    ;
+
+  while (__atomic_load_n(&rwlk->reading, __ATOMIC_SEQ_CST) != 0)
+    ;
 }
 
 static void
 write_release_inner(struct rwspinlock *rwlk)
 {
-  // Put your implementation here.
+  __atomic_store_n(&rwlk->locked, 0, __ATOMIC_SEQ_CST);
+  __atomic_fetch_sub(&rwlk->waiting, 1, __ATOMIC_SEQ_CST);
 }
 
 void
 initrwlock(struct rwspinlock *rwlk)
 {
-  // Put your implementation here.
+  rwlk->cpu = 0;
+  rwlk->locked = 0;
+  rwlk->waiting = 0;
+  rwlk->reading = 0;
+  rwlk->writing = 0;
 }
 
 void
@@ -274,13 +295,13 @@ sys_rwlktest()
     for (int i = 0; i < 1000000; i++) {
       preempted = !preempted;
 
-      *(uint32*) (CLINT(buddy)) = preempted;
+      *(uint32 *)(CLINT(buddy)) = preempted;
       read_acquire(&l);
       read_release(&l);
     }
 
     preempted = 0;
-    *(uint32*) (CLINT(buddy)) = preempted;
+    *(uint32 *)(CLINT(buddy)) = preempted;
   } else {
     for (int i = 0; i < 1000000; i++) {
       read_acquire(&l);
