@@ -1,0 +1,35 @@
+kalloctest
+start test1
+test1 results:
+--- lock kmem stats
+lock: kmem: #test-and-set 393464 #acquire() 433229
+--- top 5 contended locks:
+lock: proc: #test-and-set 397410 #acquire() 280353
+lock: kmem: #test-and-set 393464 #acquire() 433229
+lock: proc: #test-and-set 344304 #acquire() 279995
+lock: proc: #test-and-set 297904 #acquire() 279997
+lock: proc: #test-and-set 282825 #acquire() 680190
+tot= 393464
+test1 FAIL
+start test2
+total free number of pages: 32462 (out of 32768)
+..........
+test2 OK
+start test3
+..........child done 10000
+
+test3 OK
+start test4
+............................child done 100000
+.child done 100000
+.child done 100000
+--- lock kmem stats
+lock: kmem: #test-and-set 1376067 #acquire() 3112292
+--- top 5 contended locks:
+lock: wait_lock: #test-and-set 27665369 #acquire() 39996
+lock: proc: #test-and-set 10879679 #acquire() 1230068
+lock: proc: #test-and-set 2901282 #acquire() 2570434
+lock: kmem: #test-and-set 1376067 #acquire() 3112292
+lock: proc: #test-and-set 1034356 #acquire() 2110443
+tot= 1376067
+test4 FAIL m 646513 n 1376067
